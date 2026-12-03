@@ -6,6 +6,9 @@ param(
     [Parameter(ParameterSetName = "Package")]
     [switch]$Package,
 
+    [Parameter(ParameterSetName = "PackageExe")]
+    [switch]$PackageExe,
+
     [Parameter(ParameterSetName = "LaunchRelease")]
     [switch]$LaunchRelease,
 
@@ -25,6 +28,7 @@ Usage:
   .\run-desktop.ps1                 Launch Velune Desktop in development mode (:desktop:run)
   .\run-desktop.ps1 -Build          Compile and build the desktop module (:desktop:jar)
   .\run-desktop.ps1 -Package        Build the portable Windows app image (:desktop:createDistributable)
+  .\run-desktop.ps1 -PackageExe     Build Windows x64 .exe, .msi, and portable .zip (:desktop:packageWindowsX64Release)
   .\run-desktop.ps1 -LaunchRelease  Launch the packaged Velune.exe with its bundled runtime
   .\run-desktop.ps1 -Help           Show this help message
 "@
@@ -163,6 +167,12 @@ if ($Build) {
 if ($Package) {
     Invoke-GradleTasks -Tasks @(":desktop:createDistributable", "--no-daemon")
     Write-Host "Packaged application image ready at: $(Join-Path $RepoRoot 'desktop\build\compose\binaries\main\app\Velune\Velune.exe')"
+    exit 0
+}
+
+if ($PackageExe) {
+    Invoke-GradleTasks -Tasks @(":desktop:packageWindowsX64Release", "--no-daemon")
+    Write-Host "Windows x64 .exe release artifacts ready under: $(Join-Path $RepoRoot 'desktop\build\releases\windows-x64')"
     exit 0
 }
 

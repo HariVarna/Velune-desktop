@@ -4,11 +4,16 @@ import com.nikhil.yt.innertube.YouTube
 import com.nikhil.yt.innertube.models.SongItem
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNotNull
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class StreamProbeTest {
     @Test
     fun resolveRealSongStream() = runBlocking {
+        assumeTrue(
+            "Skipping live YouTube/ffplay integration test (pass -Dvelune.liveTests=true to enable)",
+            "true".equals(System.getProperty("velune.liveTests"), ignoreCase = true),
+        )
         val player = DesktopAudioPlayer(onTrackEnded = {})
         try {
             val searchRes = YouTube.search("believer", YouTube.SearchFilter.FILTER_SONG).getOrThrow()

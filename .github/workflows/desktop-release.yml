@@ -43,23 +43,68 @@ jobs:
           }
           $numeric = ($raw -split '-', 2)[0]
           if ($numeric -notmatch '^\d+\.\d+\.\d+$') {
-            $numeric = "1.1.2"
+            $numeric = "1.2.2"
           }
           "asset_version=$raw" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "jpackage_version=$numeric" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
-      - name: Stage ffplay.exe for bundled audio playback
+      - name: Stage standalone static ffplay.exe for bundled audio playback
         shell: pwsh
         run: |
-          if (-not (Get-Command ffplay.exe -ErrorAction SilentlyContinue)) {
-            choco install ffmpeg -y --no-progress
-          }
-          $ff = (Get-Command ffplay.exe -ErrorAction Stop).Source
-          New-Item -ItemType Directory -Force -Path "desktop\appResources\windows" | Out-Null
-          Copy-Item -LiteralPath $ff -Destination "desktop\appResources\windows\ffplay.exe" -Force
+          $ErrorActionPreference = "Stop"
+          $ProgressPreference = "SilentlyContinue"
+          $ffZip = Join-Path $env:RUNNER_TEMP "ffmpeg-win64.zip"
+          $ffExtract = Join-Path $env:RUNNER_TEMP "ffmpeg-win64"
+          $urls = @(
+            "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip",
+            "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+          )
 
-      - name: Validate desktop module and run offline unit tests
-        run: .\gradlew.bat :desktop:jar :desktop:test --tests "com.nikhil.yt.desktop.DesktopPackagingTest" -PveluneDesktopVersion="${{ steps.version.outputs.jpackage_version }}" --no-daemon
+          $downloaded = $false
+          foreach ($url in $urls) {
+            try {
+              Write-Host "Downloading standalone static FFmpeg from $url ..."
+              Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $ffZip
+              $downloaded = $true
+              break
+            } catch {
+              Write-Warning "Failed to download from ${url}: $($_.Exception.Message)"
+            }
+          }
+          if (-not $downloaded) {
+            throw "Unable to download static FFmpeg build for Windows x64."
+          }
+
+          if (Test-Path $ffExtract) { Remove-Item $ffExtract -Recurse -Force }
+          Expand-Archive -LiteralPath $ffZip -DestinationPath $ffExtract -Force
+
+          $ffplay = Get-ChildItem -LiteralPath $ffExtract -Recurse -Filter "ffplay.exe" |
+            Sort-Object Length -Descending |
+            Select-Object -First 1
+          if (-not $ffplay) { throw "ffplay.exe not found inside FFmpeg archive." }
+          if ($ffplay.Length -lt 20MB) {
+            throw "ffplay.exe is unexpectedly small ($($ffplay.Length) bytes); refusing to bundle shim/stub."
+          }
+
+          New-Item -ItemType Directory -Force -Path "desktop\appResources\windows" | Out-Null
+          $dest = "desktop\appResources\windows\ffplay.exe"
+          Copy-Item -LiteralPath $ffplay.FullName -Destination $dest -Force
+
+          # Verify standalone execution in an isolated folder without extra PATH entries
+          $prevPath = $env:PATH
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          try {
+            & $dest -version | Select-Object -First 2
+            if ($LASTEXITCODE -ne 0) { throw "Staged ffplay.exe failed standalone execution check." }
+          } finally {
+            $env:PATH = $prevPath
+          }
+
+          Remove-Item -LiteralPath $ffZip -Force -ErrorAction SilentlyContinue
+          Remove-Item -LiteralPath $ffExtract -Recurse -Force -ErrorAction SilentlyContinue
+
+      - name: Validate project and run offline unit tests
+        run: .\gradlew.bat :desktop:jar test -PveluneDesktopVersion="${{ steps.version.outputs.jpackage_version }}" --no-daemon
 
       - name: Build Windows portable app image, EXE, and MSI
         run: .\gradlew.bat :desktop:createDistributable :desktop:packageExe :desktop:packageMsi -PveluneDesktopVersion="${{ steps.version.outputs.jpackage_version }}" --no-daemon
@@ -69,8 +114,11 @@ jobs:
         run: |
           $appDir = "desktop\build\compose\binaries\main\app\Velune"
           if (-not (Test-Path "$appDir\Velune.exe")) { throw "Missing Velune.exe in $appDir" }
-          if (-not (Test-Path "$appDir\runtime")) { throw "Missing bundled runtime in $appDir" }
-          if (-not (Test-Path "$appDir\app\resources\ffplay.exe")) { throw "Missing bundled ffplay.exe in $appDir\app\resources" }
+          if (-not (Test-Path "$appDir\runtime\bin\server\jvm.dll")) { throw "Missing bundled runtime in $appDir" }
+          $bundledFfplay = Get-Item "$appDir\app\resources\ffplay.exe" -ErrorAction Stop
+          if ($bundledFfplay.Length -lt 20MB) {
+            throw "Bundled ffplay.exe is unexpectedly small ($($bundledFfplay.Length) bytes)"
+          }
 
           $exe = Get-ChildItem "desktop\build\compose\binaries\main\exe\*.exe" | Select-Object -First 1
           $msi = Get-ChildItem "desktop\build\compose\binaries\main\msi\*.msi" | Select-Object -First 1
@@ -149,15 +197,15 @@ jobs:
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           body: |
-            **Velune Desktop — HariVarna Fork Release (`${{ github.ref_name }}`)**
+            **Velune Desktop — Windows x64 Release (`${{ github.ref_name }}`)**
 
-            > This is an independent fork release from `HariVarna/Velune-desktop` and is **not** an official upstream release from `nikhilvishwakarma00/Velune`.
+            > Independent desktop release from `HariVarna/Velune-desktop`.
 
             ### Windows x64 Downloads
-            - **Velune-Setup-${{ steps.version.outputs.asset_version }}-x64.exe** — Windows x64 EXE Installer (self-contained JDK 21 + `ffplay.exe`)
-            - **Velune-${{ steps.version.outputs.asset_version }}-x64.msi** — Windows x64 MSI Installer (self-contained JDK 21 + `ffplay.exe`)
-            - **Velune-Portable-${{ steps.version.outputs.asset_version }}-x64.zip** — Portable Windows x64 distribution (extract and run `Velune.exe`)
+            - **Velune-Setup-${{ steps.version.outputs.asset_version }}-x64.exe** — Windows x64 EXE Installer (self-contained JDK 21 + standalone `ffplay.exe`, no Java or FFmpeg required)
+            - **Velune-Portable-${{ steps.version.outputs.asset_version }}-x64.zip** — Portable Windows x64 build (extract and run `Velune.exe`)
+            - **Velune-${{ steps.version.outputs.asset_version }}-x64.msi** — Windows x64 MSI Installer
             - **SHA256SUMS.txt** — SHA-256 verification checksums
 
-            **Signing status:** ${{ steps.sign.outputs.signed == 'true' && 'Authenticode signed.' || 'Unsigned installers (Windows SmartScreen may prompt on first launch).' }}
+            **Signing status:** ${{ steps.sign.outputs.signed == 'true' && 'Authenticode signed.' || 'Unsigned installers (Windows SmartScreen may prompt on first launch — click More info → Run anyway).' }}
           files: release-desktop/*

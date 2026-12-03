@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.nio.file.Files
 
 class DesktopPackagingTest {
     @Test
@@ -26,5 +27,27 @@ class DesktopPackagingTest {
     fun timeFormattingWorks() {
         assertEquals("0:00", formatTimeMs(0L))
         assertEquals("3:25", formatTimeMs(205_000L))
+    }
+
+    @Test
+    fun bundledFfplayResourceIsPreferred() {
+        val isWindows = System.getProperty("os.name").lowercase().contains("win")
+        val exeName = if (isWindows) "ffplay.exe" else "ffplay"
+        val tempDir = Files.createTempDirectory("velune-res-test").toFile()
+        val dummyFfplay = tempDir.resolve(exeName).apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val prevProp = System.getProperty("compose.application.resources.dir")
+        val player = DesktopAudioPlayer(onTrackEnded = {})
+        try {
+            System.setProperty("compose.application.resources.dir", tempDir.absolutePath)
+            assertEquals(dummyFfplay.absolutePath, player.findFfplayExecutable())
+        } finally {
+            if (prevProp == null) {
+                System.clearProperty("compose.application.resources.dir")
+            } else {
+                System.setProperty("compose.application.resources.dir", prevProp)
+            }
+            player.shutdown()
+            tempDir.deleteRecursively()
+        }
     }
 }

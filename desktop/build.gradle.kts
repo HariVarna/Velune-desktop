@@ -35,7 +35,7 @@ dependencies {
     testImplementation(libs.junit)
 }
 
-val desktopVersion = providers.gradleProperty("veluneDesktopVersion").getOrElse("1.1.2")
+val desktopVersion = providers.gradleProperty("veluneDesktopVersion").getOrElse("1.2.2")
 
 compose.desktop {
     application {

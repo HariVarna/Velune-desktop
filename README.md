@@ -1,11 +1,11 @@
 
 <div align="center">
 
- <img src="https://raw.githubusercontent.com/HariVarna/Velune-desktop/main/fastlane/metadata/android/en-US/images/icon.png" width="110" />
+ <img src="https://raw.githubusercontent.com/HariVarna/Velune-desktop/main/desktop/icons/velune.png" width="110" />
 
 </div>
 
-# 🌌 Velune
+# 🌌 Velune Desktop
 <div align="center">
 
 <pre>
@@ -19,9 +19,9 @@
 
 </div>
 
-### 🎧 The YouTube Music app you always wanted
+### 🎧 YouTube Music Desktop Client for Windows (`.exe`)
 
-🚫 No Ads • 💰 No Subscription • ⚡ Full Control  
+🚫 No Ads • 💰 No Subscription • ⚡ Self-Contained Windows `.exe`
 
 <div align="center">
 
@@ -33,9 +33,8 @@
 <br>
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Jetpack Compose](https://img.shields.io/badge/Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![Architecture](https://img.shields.io/badge/Architecture-MVVM-52525B?style=for-the-badge)
+![Compose Desktop](https://img.shields.io/badge/Compose%20Desktop-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
+![Windows x64](https://img.shields.io/badge/Windows%20x64-.exe-0078D6?style=for-the-badge&logo=windows&logoColor=white)
 
 </div>
 
@@ -45,44 +44,27 @@
 
 ⚠️ Fork & Upstream Notice
 
-This repository (`HariVarna/Velune-desktop`) is an independent **fork** of [Velune](https://github.com/nikhilvishwakarma00/Velune) by Nikhil Vishwakarma, adding a Compose Multiplatform Desktop client alongside the Android app.
+This repository (`HariVarna/Velune-desktop`) is a Windows Desktop conversion/fork of [Velune](https://github.com/nikhilvishwakarma00/Velune) by Nikhil Vishwakarma, built with Compose Multiplatform Desktop and packaged as a standalone Windows `.exe` installer and portable `.exe` app.
 
-Releases published from `HariVarna/Velune-desktop` are **fork releases** and are **not** official upstream Velune releases. For official upstream Android releases, visit https://github.com/nikhilvishwakarma00/Velune.
+Releases published from `HariVarna/Velune-desktop` are **desktop fork releases** and are **not** official upstream releases from `nikhilvishwakarma00/Velune`.
 
 <hr>
 <br>
 
-## 📥 Download Now
-
+## 📥 Download Windows `.exe`
 
 <div align="center">
 
-<h2>Fork Release</h2>
-
-<table>
-  <thead>
-    <tr>
-      <th align="center">Obtainium (Fork)</th>
-      <th align="center">GitHub Releases (Fork)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center">
-        <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/HariVarna/Velune-desktop">
-          <img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="50" alt="Get Fork on Obtainium">
-        </a>
-      </td>
-      <td align="center">
-        <a href="https://github.com/HariVarna/Velune-desktop/releases/latest">
-          <img src="assets/badge_github.png" height="50" alt="Get Fork on GitHub">
-        </a>
-      </td>
-    </tr>
-  </tbody>
-</table>
+<a href="https://github.com/HariVarna/Velune-desktop/releases/latest">
+  <img src="assets/badge_github.png" height="54" alt="Download Windows .exe from GitHub Releases">
+</a>
 
 </div>
+
+1. Go to [GitHub Releases](https://github.com/HariVarna/Velune-desktop/releases/latest).
+2. Download **`Velune-Setup-<version>-x64.exe`** (Windows installer, per-user — no admin required) or **`Velune-Portable-<version>-x64.zip`** (extract and run `Velune.exe`).
+3. Both distributions bundle a self-contained **JDK 21 runtime** and standalone **`ffplay.exe`** — no Java or FFmpeg installation is needed.
+   > If Windows SmartScreen warns about an unsigned publisher on first run, click **More info → Run anyway**.
 
 
 ## 🚀 Why Velune?
@@ -158,103 +140,76 @@ Experience lyrics like never before:
 
 ---
 
-## 🧠 Architecture
-
-Built using **modern Android engineering principles**:
-
-- MVVM + Clean Architecture  
-- Unidirectional Data Flow (UDF)  
-- Modular & scalable codebase  
-
----
-
-## 🛠 Tech Stack
+## 🛠 Desktop Tech Stack & Project Structure
 
 | Layer | Stack |
 |------|------|
-| Language | Kotlin |
-| UI | Jetpack Compose + Material 3 |
-| Audio | Media3 / ExoPlayer |
-| DI | Hilt |
-| Database | Room (Encrypted) |
-| Networking | Ktor + Retrofit |
-| Async | Coroutines + Flow |
-| Build | Gradle KTS |
-
----
-
-## 📂 Project Structure
+| Language | Kotlin (JVM 21) |
+| UI | Compose Multiplatform Desktop + Material 3 (`m3color`) |
+| Audio | Bundled `ffplay.exe` + `:innertube` (`NewPipeExtractor` + `Rhino`) |
+| Lyrics | BetterLyrics (TTML) + SimpMusic + LrcLib + KuGou + YouTube Music |
+| Persistence | Per-user JSON storage (`%LOCALAPPDATA%\Velune\state.json`) |
+| Packaging | Compose Desktop (`jpackage` `.exe` / `.msi` / portable `.zip`) |
 
 ```bash
-velune/
-├── app/
-├── desktop/
-├── innertube/
-├── lrclib/
-├── kizzy/
-├── canvas/
-├── lastfm/
-├── kugou/
+Velune-desktop/
+├── desktop/        # Compose Desktop UI, player, miniplayer, icons & packaging
+├── innertube/      # YouTube Music API & stream resolver
+├── betterlyrics/   # Synced TTML lyrics provider
+├── simpmusic/      # Synced lyrics provider
+├── lrclib/         # LrcLib lyrics provider
+├── kugou/          # KuGou lyrics provider
+└── canvas/         # Canvas metadata client
 ```
 
-Getting Started \
-Requirements\
-Android Studio Ladybug+\
-JDK 21
-Android SDK 36 \
-Run Locally\
-Bash
-```
+### ⌨️ Desktop Keyboard Shortcuts
+- `F11` / `Esc`: Toggle Fullscreen (or exit Now Playing)
+- `Ctrl + Space`: Play / Pause
+- `Ctrl + Left` / `Ctrl + Right`: Previous / Next track
+- `Ctrl + Up` / `Ctrl + Down`: Volume Up / Down
+- `Ctrl + M`: Toggle Portable MiniPlayer / Dynamic Island
+- `Ctrl + L`: Toggle Full-Screen Now Playing & Lyrics
+- `Ctrl + +` / `Ctrl + -`: Resize Window
+
+### 💻 Run & Build `.exe` Locally
+
+**Requirements:** Windows x64 + **JDK 21** (no Android SDK needed)
+
+```powershell
 git clone https://github.com/HariVarna/Velune-desktop.git
 cd Velune-desktop
+
+# Run in development mode
+.\run-desktop.ps1
+
+# Run offline tests
+.\gradlew.bat test --no-daemon
+
+# Build Windows x64 .exe installer, .msi, and portable .zip
+.\run-desktop.ps1 -PackageExe
 ```
-Open in Android Studio → Sync → Run ▶ (or run `./run-desktop.ps1` / `run-desktop.bat` for the Desktop client)
+
+*(For local audio packaging, place a standalone Windows x64 `ffplay.exe` at `desktop/appResources/windows/ffplay.exe` — GitHub Actions stages it automatically.)*
 
 ---
 
-## 📦 Release Guide (Fork)
+## 📦 GitHub `.exe` Release Pipeline
 
-> **Note:** Releases built from `HariVarna/Velune-desktop` are **fork releases** and are **not** official releases from the upstream [nikhilvishwakarma00/Velune](https://github.com/nikhilvishwakarma00/Velune) repository.
+Pushing a version tag matching `v*` (e.g., `v1.2.2`, or `v1.2.2-rc1` for a prerelease) triggers [Desktop Release (Windows)](.github/workflows/desktop-release.yml):
 
-### Prerequisites
-- **JDK 21** and **Android SDK 36** (`compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`).
-- Before tagging or building a release, update [app/build.gradle.kts](app/build.gradle.kts):
-  - Increment `versionCode` (required by Android for upgrades).
-  - Update `versionName` (e.g., `"1.1.3-fork"` — avoid trailing whitespace).
+```powershell
+# 1. Update veluneDesktopVersion in gradle.properties and commit
+git tag v1.2.2
+git push origin v1.2.2
+```
 
-### Build a Signed Release APK Locally
-1. Place your existing release keystore at `app/keystore/release.keystore` (ignored by `.gitignore`; never commit it).
-2. Set your signing environment variables in your shell (never commit secret values):
-   ```powershell
-   $env:STORE_PASSWORD = "<your-store-password>"
-   $env:KEY_ALIAS = "<your-key-alias>"
-   $env:KEY_PASSWORD = "<your-key-password>"
-   ```
-3. Run validation and build the release APKs:
-   ```powershell
-   .\gradlew.bat :app:testUniversalDebugUnitTest :app:lintUniversalRelease --no-daemon
-   .\gradlew.bat :app:assembleRelease --no-daemon
-   ```
-   *(Or build a single flavor such as `:app:assembleUniversalRelease` or `:app:assembleArm64Release`.)*
+GitHub Actions automatically runs tests, bundles JDK 21 + standalone `ffplay.exe`, packages the installers, and publishes:
+- `Velune-Setup-<version>-x64.exe`
+- `Velune-Portable-<version>-x64.zip`
+- `Velune-<version>-x64.msi`
+- `SHA256SUMS.txt`
 
-### Publish a GitHub Release
-1. In **Settings → Secrets and variables → Actions**, configure the required repository secrets:
-   - `KEYSTORE_BASE64` (base64-encoded contents of your `.keystore`/`.jks` file)
-   - `STORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`
-   - Optional `BuildConfig` secrets: `LASTFM_API_KEY`, `LASTFM_SECRET`, `TOGETHER_BEARER_TOKEN`
-2. Push a version tag matching `v*` (for example `v1.1.3`, or `v1.1.3-rc1` to mark as a pre-release):
-   ```bash
-   git tag v1.1.3
-   git push origin v1.1.3
-   ```
-3. The [Android Release workflow](.github/workflows/android-release.yml) validates, builds, signs, verifies, and publishes these assets on the GitHub Release:
-   - `Velune-<tag>-universal.apk`
-   - `Velune-<tag>-arm64-v8a.apk`
-   - `Velune-<tag>-armeabi-v7a.apk`
-   - `Velune-<tag>-x86.apk`
-   - `Velune-<tag>-x86_64.apk`
-
-*(You can also run **Actions → Android Release → Run workflow** to dry-run and download APK artifacts without publishing a GitHub Release.)*
+*(See [DESKTOP_RELEASE_GUIDE.md](DESKTOP_RELEASE_GUIDE.md) and [WINDOWS_X64_RELEASE.md](WINDOWS_X64_RELEASE.md) for optional Authenticode signing secrets and details.)*
 
 -------------------------------------------------------------------------
 

@@ -255,7 +255,8 @@ class DesktopAudioPlayer(
 
             try {
                 val proc = ProcessBuilder(command)
-                    .redirectErrorStream(true)
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                    .redirectError(ProcessBuilder.Redirect.DISCARD)
                     .start()
                 activeProcesses.add(proc)
                 currentProcess = proc
@@ -266,7 +267,7 @@ class DesktopAudioPlayer(
                 _state.update {
                     it.copy(
                         isPlaying = false,
-                        errorMessage = "Failed to launch ffplay (${e.message ?: "unknown error"}). Make sure ffmpeg/ffplay is installed.",
+                        errorMessage = "Audio engine (ffplay) failed to launch: ${e.message ?: "not found"}. Reinstall Velune or install FFmpeg.",
                     )
                 }
                 return@withContext
@@ -437,7 +438,7 @@ class DesktopAudioPlayer(
         return null
     }
 
-    private fun findFfplayExecutable(): String {
+    internal fun findFfplayExecutable(): String {
         val isWindows = System.getProperty("os.name").lowercase().contains("win")
         val exeName = if (isWindows) "ffplay.exe" else "ffplay"
 
@@ -452,6 +453,23 @@ class DesktopAudioPlayer(
             }
         }
 
+        val userDir = System.getProperty("user.dir")
+        if (!userDir.isNullOrBlank()) {
+            val localCandidates = listOf(
+                File(userDir, "app/resources/$exeName"),
+                File(userDir, "resources/$exeName"),
+                File(userDir, "desktop/appResources/${if (isWindows) "windows" else "linux"}/$exeName"),
+            )
+            for (candidate in localCandidates) {
+                if (candidate.exists()) {
+                    if (!isWindows && !candidate.canExecute()) {
+                        runCatching { candidate.setExecutable(true) }
+                    }
+                    return candidate.absolutePath
+                }
+            }
+        }
+
         if (isWindows) {
             val localAppData = System.getenv("LOCALAPPDATA")
             if (!localAppData.isNullOrBlank()) {
@@ -459,6 +477,6 @@ class DesktopAudioPlayer(
                 if (wingetLink.exists()) return wingetLink.absolutePath
             }
         }
-        return "ffplay"
+        return exeName
     }
 }
