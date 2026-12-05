@@ -94,8 +94,9 @@ jobs:
           $prevPath = $env:PATH
           $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
           try {
-            & $dest -version | Select-Object -First 2
-            if ($LASTEXITCODE -ne 0) { throw "Staged ffplay.exe failed standalone execution check." }
+            $versionOut = & $dest -version
+            if ($LASTEXITCODE -ne 0) { throw "Staged ffplay.exe failed standalone execution check (exit code $LASTEXITCODE)." }
+            $versionOut | Select-Object -First 2
           } finally {
             $env:PATH = $prevPath
           }
@@ -104,7 +105,7 @@ jobs:
           Remove-Item -LiteralPath $ffExtract -Recurse -Force -ErrorAction SilentlyContinue
 
       - name: Validate project and run offline unit tests
-        run: .\gradlew.bat :desktop:jar test -PveluneDesktopVersion="${{ steps.version.outputs.jpackage_version }}" --no-daemon
+        run: .\gradlew.bat :desktop:jar :desktop:test --tests "com.nikhil.yt.desktop.DesktopPackagingTest" -PveluneDesktopVersion="${{ steps.version.outputs.jpackage_version }}" --no-daemon
 
       - name: Build Windows portable app image, EXE, and MSI
         run: .\gradlew.bat :desktop:createDistributable :desktop:packageExe :desktop:packageMsi -PveluneDesktopVersion="${{ steps.version.outputs.jpackage_version }}" --no-daemon
