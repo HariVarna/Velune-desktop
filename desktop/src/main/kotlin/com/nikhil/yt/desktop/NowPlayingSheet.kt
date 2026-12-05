@@ -568,7 +568,6 @@ private fun DynamicIslandMiniContent(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clickable(onClick = onToggleCollapse)
                     .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -591,7 +590,9 @@ private fun DynamicIslandMiniContent(
                 if (playbackState.isPlaying) {
                     VelunePlayingIndicator(isPlaying = true, color = palette.primary, modifier = Modifier.height(14.dp))
                 }
-                Icon(Icons.Default.ExpandMore, contentDescription = "Expand", tint = contentColor, modifier = Modifier.size(16.dp))
+                IconButton(onClick = onToggleCollapse, modifier = Modifier.size(24.dp)) {
+                    Icon(Icons.Default.ExpandMore, contentDescription = "Expand", tint = contentColor, modifier = Modifier.size(16.dp))
+                }
             }
         } else {
             Column(
